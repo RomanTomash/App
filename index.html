@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>App</title>
+    <style>
+        .filter-btn {
+            margin-right: 5px;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+        .filter-btn.active {
+            background-color: #4CAF50;
+            color: white;
+        }
+    </style>
+    
+    
+</head>
+<body>
+    <h1>Задачи</h1>
+
+    <input id="title" placeholder="Название задачи">
+    <input id="description" placeholder="Описание задачи">
+    <button onclick="addTask()">Добавить</button>
+    <div style="margin-top: 10px;">
+    <button class="filter-btn active" onclick="setFilter('all', event)">Все</button>
+    <button class="filter-btn" onclick="setFilter('active', event)">Невыполненные</button>
+    <button class="filter-btn" onclick="setFilter('completed', event)">Выполненные</button>
+        </div>
+    
+    
+    <ul id="tasks"></ul>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+        const titleInput = document.getElementById("title");
+        const descriptionInput = document.getElementById("description");
+
+        let currentFilter = "all";
+
+        function handleEnter(e) {
+            if (e.key === "Enter" && titleInput.value.trim()) {
+                addTask();
+            }
+        }
+
+        titleInput.addEventListener("keydown", handleEnter);
+        descriptionInput.addEventListener("keydown", handleEnter);
+
+
+        function setFilter(filter, event) {
+            currentFilter = filter;
+
+            document.querySelectorAll(".filter-btn").forEach(btn => {
+                btn.classList.remove("active");
+            });
+
+            event.target.classList.add("active");
+
+            loadTasks();
+        }
+
+
+
+        async function loadTasks() {
+            const response = await fetch(API_URL + "/tasks");
+            const tasks = await response.json();
+
+            const list = document.getElementById("tasks");
+            list.innerHTML = "";
+
+            tasks.forEach(task => {
+
+                if (currentFilter === "completed" && !task.completed) return;
+                if (currentFilter === "active" && task.completed) return;
+
+                const li = document.createElement("li");
+
+                li.innerHTML = `
+                    ${task.completed ? "✅" : "❌"} 
+                    <b>${task.title}</b><br>
+                    <small>${task.description}</small><br>
+                    <small>${new Date(task.created_at).toLocaleString()}</small><br>
+                    <button onclick="toggleTask('${task.id}')">Статус</button>
+                    <button onclick="deleteTask('${task.id}')">Удалить</button>
+                `;
+
+                list.appendChild(li);
+            });
+        }
+
+        async function addTask() {
+            const title = document.getElementById("title").value;
+            const description = document.getElementById("description").value;
+
+            if (!title.trim()) {
+                alert("Название задачи не может быть пустым");
+                return;
+            }
+
+            await fetch(
+                API_URL + `/tasks?title=${title}&description=${description}`,
+                { method: "POST" }
+            );
+
+            document.getElementById("title").value = "";
+            document.getElementById("description").value = "";
+
+            loadTasks();
+        }
+
+
+        async function toggleTask(id) {
+            await fetch(API_URL + "/tasks/" + id, {
+                method: "PATCH"
+            });
+            loadTasks();
+        }
+
+        async function deleteTask(id) {
+            await fetch(API_URL + "/tasks/" + id, {
+                method: "DELETE"
+            });
+            loadTasks();
+        }
+
+        loadTasks();
+
+    </script>
+</body>
+</html>
