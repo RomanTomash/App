@@ -1,6 +1,11 @@
 ## Запуск (я делал на MacOS)
+Создаём виртуальное окружение:
+python3 -m venv venv
+source venv/bin/activate
 pip3 install fastapi uvicorn
 uvicorn main:app --reload
+нажимаем на index.html
+    готово!
 
 Backend будет доступен по адресу:
 http://127.0.0.1:8000
